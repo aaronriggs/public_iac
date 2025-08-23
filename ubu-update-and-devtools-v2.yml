@@ -1,0 +1,67 @@
+---
+- name: Update Fresh Ubuntu Image, Perform Upgrades, and CLI Tools
+  hosts: all
+  become: yes
+  gather_facts: yes
+
+  vars:
+    apt_packages:
+      - curl
+      - sshpass
+      - git
+      - htop
+      - vim
+      - openssh-server
+      - openssh-client
+      - neofetch
+      - speedtest-cli
+      - ripgrep
+      - duf
+      - python3-tk
+      - freeipmi
+      - ipmitool
+
+    snap_packages:
+      - lazygit
+      - btop
+      - bottom
+      - dust
+      - diff-so-fancy
+
+  tasks:
+   - name: Update Apt Cache
+     apt:
+       update_cache: yes
+
+   - name: Upgrade all packages
+     apt: 
+       upgrade: dist
+
+   - name: Autoremove unused packages
+     apt:
+       autoremove: yes
+       purge: yes
+
+   - name: Autoclean APT Cache
+     apt:
+      autoclean: yes
+
+   - name: Install APT packages
+     apt:
+        name: "{{ apt_packages }}"
+        state: present
+
+   - name: Ensure snapd is installed
+     apt:
+        name: snapd
+        state: present
+
+   - name: Install Snap packages (classic)
+     snap:
+       name: "{{ item }}"
+       classic: yes
+       state: present
+     loop: "{{ snap_packages }}"
+     ignore_errors: yes  # in case classic flag isn't required or fails
+
+

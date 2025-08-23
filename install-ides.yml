@@ -1,0 +1,31 @@
+---
+- name: Install IDE's VScode and PycharmCE
+  hosts: all
+  become: yes
+  gather_facts: yes
+  
+  tasks:
+
+   - name: Create the installation directory if it does not exist
+     ansible.builtin.file:
+      path: /softwares/install/ides
+      state: directory
+      mode: '0755'
+
+   - name: Copy IDE files (as bug workaround) to new system
+     ansible.builtin.copy:
+      src: /var/lib/jenkins/ides
+      dest: /softwares/install/ides
+      mode: '0664'
+
+   - name: Install VScode 
+     apt:
+       deb: /softwares/install/ides/ides/vscode.deb
+     ignore_errors: true
+           
+   - name: Install PycharmCE via Snap # cannot install headless via tar file with ./python.sh
+     snap:
+       name: pycharm-community
+       classic: yes
+       state: present
+     ignore_errors: yes  # in case classic flag isn't required or fails

@@ -1,0 +1,91 @@
+---
+- name: Install Docker and it's Dependencies
+  hosts: all
+  become: yes
+  gather_facts: yes
+  
+  vars:    
+    apt_dependancy_list: 
+      - gnome-terminal
+      - ca-certificates
+      - curl
+     
+  tasks:
+   - name: Install Docker Docker APT Dependencies (Gnome Terminal, ca-certificates, and curl)
+     apt:
+       name: "{{ apt_dependancy_list }}"
+       state: present
+
+   - name: Create a directory if it does not exist
+     ansible.builtin.file:
+      path: /softwares/install/docker
+      state: directory
+      mode: '0755'
+
+   - name: Copy Docker files (as bug workaround) to new system
+     ansible.builtin.copy:
+      src: /var/lib/jenkins/depends
+      dest: /softwares/install/docker
+      mode: '0664'
+
+   - name: Run keyring installer
+     ansible.builtin.command: install -m 0755 -d /etc/apt/keyrings
+
+   - name: Curl command run
+     ansible.builtin.command: curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+
+   - name: Change Docker keyring permissions
+     ansible.builtin.command: chmod a+r /etc/apt/keyrings/docker.asc
+
+   - name: Echo docker 
+     ansible.builtin.command: echo \ "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu \ $(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}") stable" | \ tee /etc/apt/sources.list.d/docker.list > /dev/null
+
+   - name: Install containerd.io plugin manually
+     apt:
+       deb: /softwares/install/docker/depends/containerd.io.deb
+   
+   - name: Install Docker-cli plugin manually
+     apt:
+       deb: /softwares/install/docker/depends/docker-ce-cli.deb
+
+   - name: Install Docker-ce plugin manually
+     apt:
+       deb: /softwares/install/docker/depends/docker-ce.deb      
+
+   - name: Install Docker compose plugin manually
+     apt:
+       deb: /softwares/install/docker/depends/docker-compose-plugin.deb
+
+   - name: Install Docker-Buildx-Plugiun manually
+     apt:
+       deb: /softwares/install/docker/depends/docker-buildx-plugin.deb
+
+   - name: Install Docker Desktop
+     apt:
+       deb: /softwares/install/docker/depends/docker-desktop-amd64.deb
+   
+   - name: Create log file
+     ansible.builtin.command: touch /softwares/install/docker/depends/logfile.log
+
+   - name: Start Systemctl start Docker
+     ansible.builtin.command: systemctl start docker
+
+   - name: Verify install with Docker Hello World
+     shell: docker run hello-world > /softwares/install/docker/depends/logfile.log
+     
+   - name: Register command log
+     shell: |
+       cat /softwares/install/docker/depends/logfile.log
+     register: log_content
+
+   - name: Display command log output
+     debug:
+       msg: "{{ log_content.stdout_lines }}"
+
+   - name: Enable Docker at startup
+     shell: systemctl enable docker.service
+     register: log_content
+
+   - name: Start Containerd Service at startup
+     shell: systemctl enable containerd.service 
+     register: log_content

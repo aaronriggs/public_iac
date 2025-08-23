@@ -1,0 +1,5 @@
+---
+- import_playbook: ubu-update-and-devtools-v2.yml
+- import_playbook: ubu-update-install-docker-v3.yml
+- import_playbook: install-ides-v2.yml
+- import_playbook: cleanup-install.yml
